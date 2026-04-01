@@ -1,9 +1,7 @@
 import { useState } from 'react'
-import { isDemoMode } from '../lib/supabase'
 import {
   DndContext,
   DragEndEvent,
-  DragOverEvent,
   DragStartEvent,
   DragOverlay,
   PointerSensor,
@@ -11,10 +9,9 @@ import {
   useSensors,
   closestCorners,
 } from '@dnd-kit/core'
-import { arrayMove } from '@dnd-kit/sortable'
 import { useBoard } from '../context/BoardContext'
 import { Column } from './Column'
-import { TaskCard, TaskCardOverlay } from './TaskCard'
+import { TaskCardOverlay } from './TaskCard'
 import { TaskModal } from './TaskModal'
 import { CreateTaskModal } from './CreateTaskModal'
 import { TeamSidebar } from './TeamSidebar'
@@ -25,13 +22,11 @@ import { AlertCircle, Loader2 } from 'lucide-react'
 
 export function Board() {
   const { filteredTasks, moveTask, loading, error } = useBoard()
-  const [activeTask, setActiveTask] = useState<Task | null>(null)
+  const [activeTask, setActiveTask]     = useState<Task | null>(null)
   const [selectedTask, setSelectedTask] = useState<Task | null>(null)
   const [createStatus, setCreateStatus] = useState<Status | null>(null)
 
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } })
-  )
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }))
 
   const handleDragStart = (event: DragStartEvent) => {
     const task = filteredTasks.find(t => t.id === event.active.id)
@@ -42,33 +37,25 @@ export function Board() {
     setActiveTask(null)
     const { active, over } = event
     if (!over) return
-
     const taskId = active.id as string
     const overId = over.id as string
-
-    // Determine target column
     const targetColumn = COLUMNS.find(c => c.id === overId)
-    if (targetColumn) {
-      await moveTask(taskId, targetColumn.id)
-      return
-    }
-
-    // Dropped over another task — figure out which column
+    if (targetColumn) { await moveTask(taskId, targetColumn.id); return }
     const overTask = filteredTasks.find(t => t.id === overId)
     if (overTask) {
       const sourceTask = filteredTasks.find(t => t.id === taskId)
-      if (sourceTask && sourceTask.status !== overTask.status) {
-        await moveTask(taskId, overTask.status)
-      }
+      if (sourceTask && sourceTask.status !== overTask.status) await moveTask(taskId, overTask.status)
     }
   }
 
   if (loading) {
     return (
       <div className="flex-1 flex items-center justify-center">
-        <div className="flex flex-col items-center gap-3 text-text-muted">
-          <Loader2 className="w-8 h-8 animate-spin text-accent" />
-          <p className="text-sm">Loading your board...</p>
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-8 h-8 rounded-xl bg-accent/10 flex items-center justify-center">
+            <Loader2 className="w-4 h-4 animate-spin text-accent" />
+          </div>
+          <p className="text-[13px] text-text-muted">Loading board…</p>
         </div>
       </div>
     )
@@ -77,11 +64,12 @@ export function Board() {
   if (error) {
     return (
       <div className="flex-1 flex items-center justify-center">
-        <div className="flex flex-col items-center gap-3 text-center max-w-sm">
-          <AlertCircle className="w-10 h-10 text-red-400" />
-          <h3 className="font-semibold text-text-primary">Something went wrong</h3>
-          <p className="text-sm text-text-muted">{error}</p>
-          <p className="text-xs text-text-muted">Make sure your Supabase credentials are correct in your .env file.</p>
+        <div className="flex flex-col items-center gap-3 text-center max-w-xs">
+          <div className="w-10 h-10 rounded-xl bg-red-500/10 flex items-center justify-center">
+            <AlertCircle className="w-5 h-5 text-red-400" />
+          </div>
+          <h3 className="text-[15px] font-semibold text-text-primary">Failed to load board</h3>
+          <p className="text-[13px] text-text-muted leading-relaxed">{error}</p>
         </div>
       </div>
     )
@@ -89,64 +77,41 @@ export function Board() {
 
   return (
     <div className="flex flex-col h-full">
-      {isDemoMode && (
-        <div className="flex-shrink-0 bg-amber-500/10 border-b border-amber-500/20 px-4 py-2 text-center text-xs text-amber-400">
-          Demo mode — data saved locally in your browser. Add your Supabase keys to <code className="font-mono bg-amber-500/10 px-1 rounded">.env</code> to enable persistence.
-        </div>
-      )}
       <Header />
 
       <div className="flex flex-1 overflow-hidden">
-        {/* Left sidebar */}
-        <div className="w-52 min-w-52 border-r border-border-subtle p-4 overflow-y-auto bg-bg-surface/50">
+        {/* Sidebar */}
+        <div
+          className="w-48 min-w-48 p-4 overflow-y-auto flex-shrink-0"
+          style={{ borderRight: '1px solid rgba(255,255,255,0.05)', background: 'rgba(7,7,15,0.6)' }}
+        >
           <TeamSidebar />
         </div>
 
-        {/* Board */}
-        <DndContext
-          sensors={sensors}
-          collisionDetection={closestCorners}
-          onDragStart={handleDragStart}
-          onDragEnd={handleDragEnd}
-        >
+        {/* Board canvas */}
+        <DndContext sensors={sensors} collisionDetection={closestCorners} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
           <div className="flex-1 overflow-x-auto overflow-y-hidden">
-            <div className="flex gap-5 h-full px-6 py-5 min-w-max">
-              {COLUMNS.map(column => {
-                const columnTasks = filteredTasks.filter(t => t.status === column.id)
-                return (
-                  <Column
-                    key={column.id}
-                    column={column}
-                    tasks={columnTasks}
-                    onTaskClick={task => setSelectedTask(task)}
-                    onAddTask={status => setCreateStatus(status)}
-                  />
-                )
-              })}
+            <div className="flex gap-4 h-full px-5 py-5 min-w-max">
+              {COLUMNS.map(column => (
+                <Column
+                  key={column.id}
+                  column={column}
+                  tasks={filteredTasks.filter(t => t.status === column.id)}
+                  onTaskClick={task => setSelectedTask(task)}
+                  onAddTask={status => setCreateStatus(status)}
+                />
+              ))}
             </div>
           </div>
 
-          <DragOverlay>
+          <DragOverlay dropAnimation={{ duration: 180, easing: 'cubic-bezier(0.16,1,0.3,1)' }}>
             {activeTask && <TaskCardOverlay task={activeTask} />}
           </DragOverlay>
         </DndContext>
       </div>
 
-      {/* Task detail modal */}
-      {selectedTask && (
-        <TaskModal
-          task={selectedTask}
-          onClose={() => setSelectedTask(null)}
-        />
-      )}
-
-      {/* Create task modal */}
-      {createStatus && (
-        <CreateTaskModal
-          defaultStatus={createStatus}
-          onClose={() => setCreateStatus(null)}
-        />
-      )}
+      {selectedTask && <TaskModal task={selectedTask} onClose={() => setSelectedTask(null)} />}
+      {createStatus  && <CreateTaskModal defaultStatus={createStatus} onClose={() => setCreateStatus(null)} />}
     </div>
   )
 }

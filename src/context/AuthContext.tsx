@@ -1,8 +1,6 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react'
 import { Session, User } from '@supabase/supabase-js'
-import { supabase, isDemoMode } from '../lib/supabase'
-
-const DEMO_USER = { id: 'demo-user-id' } as User
+import { supabase } from '../lib/supabase'
 
 interface AuthContextValue {
   user: User | null
@@ -17,12 +15,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    if (isDemoMode) {
-      // Skip Supabase entirely — use an in-memory guest user
-      setLoading(false)
-      return
-    }
-
     supabase.auth.getSession().then(async ({ data: { session } }) => {
       if (session) {
         setSession(session)
@@ -42,10 +34,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => subscription.unsubscribe()
   }, [])
 
-  const user = isDemoMode ? DEMO_USER : (session?.user ?? null)
-
   return (
-    <AuthContext.Provider value={{ user, session, loading }}>
+    <AuthContext.Provider value={{ user: session?.user ?? null, session, loading }}>
       {children}
     </AuthContext.Provider>
   )

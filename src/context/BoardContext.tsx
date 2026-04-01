@@ -1,24 +1,9 @@
 import {
-  createContext, useContext, useEffect, useState, useCallback, useRef, ReactNode
+  createContext, useContext, useEffect, useState, useCallback, ReactNode
 } from 'react'
-import { supabase, isDemoMode } from '../lib/supabase'
+import { supabase } from '../lib/supabase'
 import { useAuth } from './AuthContext'
 import type { Task, TeamMember, Label, Comment, ActivityLog, Status, Priority, FilterState } from '../types'
-
-// ── Demo storage helpers (localStorage) ──────────────────────────────────────
-function demoLoad<T>(key: string, fallback: T): T {
-  try { return JSON.parse(localStorage.getItem('planify_' + key) ?? 'null') ?? fallback }
-  catch { return fallback }
-}
-function demoSave<T>(key: string, val: T) {
-  localStorage.setItem('planify_' + key, JSON.stringify(val))
-}
-function uuid() {
-  return crypto.randomUUID()
-}
-function now() {
-  return new Date().toISOString()
-}
 
 interface BoardContextValue {
   tasks: Task[]
@@ -59,38 +44,8 @@ export function BoardProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null)
   const [filter, setFilter] = useState<FilterState>({ search: '', priorities: [], labelIds: [], assigneeIds: [] })
 
-  // ── Demo mode refs (comments & activity stored by task id) ───────────────────
-  const demoComments = useRef<Record<string, Comment[]>>(demoLoad('comments', {}))
-  const demoActivity = useRef<Record<string, ActivityLog[]>>(demoLoad('activity', {}))
-
-  // ── Persist demo tasks/members/labels to localStorage ────────────────────────
-  const persistDemo = useCallback((t: Task[], m: TeamMember[], l: Label[]) => {
-    demoSave('tasks', t)
-    demoSave('members', m)
-    demoSave('labels', l)
-  }, [])
-
-  // ── Initial load ─────────────────────────────────────────────────────────────
-  useEffect(() => {
-    if (!user) return
-
-    if (isDemoMode) {
-      const t = demoLoad<Task[]>('tasks', [])
-      const m = demoLoad<TeamMember[]>('members', [])
-      const l = demoLoad<Label[]>('labels', [])
-      setTasks(t)
-      setTeamMembers(m)
-      setLabels(l)
-      setLoading(false)
-      return
-    }
-
-    fetchAll()
-  }, [user])
-
-  // ── Supabase fetch ───────────────────────────────────────────────────────────
   const fetchAll = useCallback(async () => {
-    if (!user || isDemoMode) return
+    if (!user) return
     setLoading(true)
     setError(null)
     try {
@@ -122,20 +77,13 @@ export function BoardProvider({ children }: { children: ReactNode }) {
     }
   }, [user])
 
-  // ── Activity helper ──────────────────────────────────────────────────────────
+  useEffect(() => { fetchAll() }, [fetchAll])
+
   const logActivity = async (taskId: string, action: string, details: Record<string, unknown> = {}) => {
     if (!user) return
-    const entry: ActivityLog = { id: uuid(), task_id: taskId, action, details, user_id: user.id, created_at: now() }
-    if (isDemoMode) {
-      const updated = { ...demoActivity.current, [taskId]: [entry, ...(demoActivity.current[taskId] ?? [])] }
-      demoActivity.current = updated
-      demoSave('activity', updated)
-      return
-    }
     await supabase.from('activity_log').insert({ task_id: taskId, action, details, user_id: user.id })
   }
 
-  // ── createTask ───────────────────────────────────────────────────────────────
   const createTask = async (data: {
     title: string; description?: string; priority?: Priority
     due_date?: string | null; status?: Status; assigneeIds?: string[]; labelIds?: string[]
@@ -143,26 +91,6 @@ export function BoardProvider({ children }: { children: ReactNode }) {
     if (!user) return
     const targetStatus = data.status ?? 'todo'
     const maxPos = tasks.filter(t => t.status === targetStatus).reduce((m, t) => Math.max(m, t.position), 0)
-
-    if (isDemoMode) {
-      const allMembers = demoLoad<TeamMember[]>('members', [])
-      const allLabels = demoLoad<Label[]>('labels', [])
-      const assignees = allMembers.filter(m => data.assigneeIds?.includes(m.id))
-      const taskLabels = allLabels.filter(l => data.labelIds?.includes(l.id))
-      const newTask: Task = {
-        id: uuid(), title: data.title, description: data.description ?? null,
-        status: targetStatus, priority: data.priority ?? 'normal',
-        due_date: data.due_date ?? null, position: maxPos + 1,
-        user_id: user.id, created_at: now(), updated_at: now(),
-        assignees, labels: taskLabels,
-      }
-      const updated = [...tasks, newTask]
-      setTasks(updated)
-      persistDemo(updated, teamMembers, labels)
-      await logActivity(newTask.id, 'created', { title: data.title, status: targetStatus })
-      return
-    }
-
     const { data: task, error } = await supabase
       .from('tasks')
       .insert({
@@ -180,21 +108,9 @@ export function BoardProvider({ children }: { children: ReactNode }) {
     await fetchAll()
   }
 
-  // ── updateTask ───────────────────────────────────────────────────────────────
   const updateTask = async (id: string, data: Partial<Pick<Task, 'title' | 'description' | 'priority' | 'due_date' | 'status'>>) => {
     const old = tasks.find(t => t.id === id)
-    if (isDemoMode) {
-      const updated = tasks.map(t => t.id === id ? { ...t, ...data, updated_at: now() } : t)
-      setTasks(updated)
-      persistDemo(updated, teamMembers, labels)
-      const changes: Record<string, unknown> = {}
-      if (data.status && old?.status !== data.status) changes.status = { from: old?.status, to: data.status }
-      if (data.priority && old?.priority !== data.priority) changes.priority = { from: old?.priority, to: data.priority }
-      if (data.title && old?.title !== data.title) changes.title = { from: old?.title, to: data.title }
-      if (Object.keys(changes).length) await logActivity(id, 'updated', changes)
-      return
-    }
-    const { error } = await supabase.from('tasks').update({ ...data, updated_at: now() }).eq('id', id)
+    const { error } = await supabase.from('tasks').update({ ...data, updated_at: new Date().toISOString() }).eq('id', id)
     if (error) throw error
     const changes: Record<string, unknown> = {}
     if (data.status && old?.status !== data.status) changes.status = { from: old?.status, to: data.status }
@@ -204,41 +120,25 @@ export function BoardProvider({ children }: { children: ReactNode }) {
     await fetchAll()
   }
 
-  // ── moveTask ─────────────────────────────────────────────────────────────────
   const moveTask = async (taskId: string, newStatus: Status) => {
     const task = tasks.find(t => t.id === taskId)
     if (!task || task.status === newStatus) return
     setTasks(prev => prev.map(t => t.id === taskId ? { ...t, status: newStatus } : t))
-    if (isDemoMode) {
-      const updated = tasks.map(t => t.id === taskId ? { ...t, status: newStatus, updated_at: now() } : t)
-      persistDemo(updated, teamMembers, labels)
-      await logActivity(taskId, 'moved', { from: task.status, to: newStatus })
-      return
+    const { error } = await supabase.from('tasks').update({ status: newStatus, updated_at: new Date().toISOString() }).eq('id', taskId)
+    if (error) {
+      setTasks(prev => prev.map(t => t.id === taskId ? { ...t, status: task.status } : t))
+      throw error
     }
-    const { error } = await supabase.from('tasks').update({ status: newStatus, updated_at: now() }).eq('id', taskId)
-    if (error) { setTasks(prev => prev.map(t => t.id === taskId ? { ...t, status: task.status } : t)); throw error }
     await logActivity(taskId, 'moved', { from: task.status, to: newStatus })
   }
 
-  // ── deleteTask ───────────────────────────────────────────────────────────────
   const deleteTask = async (id: string) => {
-    const updated = tasks.filter(t => t.id !== id)
-    setTasks(updated)
-    if (isDemoMode) { persistDemo(updated, teamMembers, labels); return }
+    setTasks(prev => prev.filter(t => t.id !== id))
     const { error } = await supabase.from('tasks').delete().eq('id', id)
     if (error) { await fetchAll(); throw error }
   }
 
-  // ── setTaskAssignees ─────────────────────────────────────────────────────────
   const setTaskAssignees = async (taskId: string, memberIds: string[]) => {
-    if (isDemoMode) {
-      const assignees = teamMembers.filter(m => memberIds.includes(m.id))
-      const updated = tasks.map(t => t.id === taskId ? { ...t, assignees } : t)
-      setTasks(updated)
-      persistDemo(updated, teamMembers, labels)
-      await logActivity(taskId, 'assignees_updated', { memberIds })
-      return
-    }
     await supabase.from('task_assignees').delete().eq('task_id', taskId)
     if (memberIds.length)
       await supabase.from('task_assignees').insert(memberIds.map(mid => ({ task_id: taskId, member_id: mid })))
@@ -246,24 +146,14 @@ export function BoardProvider({ children }: { children: ReactNode }) {
     await fetchAll()
   }
 
-  // ── setTaskLabels ────────────────────────────────────────────────────────────
   const setTaskLabels = async (taskId: string, labelIds: string[]) => {
-    if (isDemoMode) {
-      const taskLabels = labels.filter(l => labelIds.includes(l.id))
-      const updated = tasks.map(t => t.id === taskId ? { ...t, labels: taskLabels } : t)
-      setTasks(updated)
-      persistDemo(updated, teamMembers, labels)
-      return
-    }
     await supabase.from('task_labels').delete().eq('task_id', taskId)
     if (labelIds.length)
       await supabase.from('task_labels').insert(labelIds.map(lid => ({ task_id: taskId, label_id: lid })))
     await fetchAll()
   }
 
-  // ── Comments ─────────────────────────────────────────────────────────────────
   const getComments = async (taskId: string): Promise<Comment[]> => {
-    if (isDemoMode) return demoComments.current[taskId] ?? []
     const { data, error } = await supabase.from('comments').select('*').eq('task_id', taskId).order('created_at')
     if (error) throw error
     return data ?? []
@@ -271,99 +161,48 @@ export function BoardProvider({ children }: { children: ReactNode }) {
 
   const addComment = async (taskId: string, content: string) => {
     if (!user) return
-    if (isDemoMode) {
-      const c: Comment = { id: uuid(), task_id: taskId, content, user_id: user.id, created_at: now() }
-      const updated = { ...demoComments.current, [taskId]: [...(demoComments.current[taskId] ?? []), c] }
-      demoComments.current = updated
-      demoSave('comments', updated)
-      await logActivity(taskId, 'comment_added', { preview: content.slice(0, 60) })
-      return
-    }
     const { error } = await supabase.from('comments').insert({ task_id: taskId, content, user_id: user.id })
     if (error) throw error
     await logActivity(taskId, 'comment_added', { preview: content.slice(0, 60) })
   }
 
   const deleteComment = async (commentId: string) => {
-    if (isDemoMode) {
-      const updated: Record<string, Comment[]> = {}
-      for (const [tid, cs] of Object.entries(demoComments.current))
-        updated[tid] = cs.filter(c => c.id !== commentId)
-      demoComments.current = updated
-      demoSave('comments', updated)
-      return
-    }
     const { error } = await supabase.from('comments').delete().eq('id', commentId)
     if (error) throw error
   }
 
-  // ── Activity ─────────────────────────────────────────────────────────────────
   const getActivity = async (taskId: string): Promise<ActivityLog[]> => {
-    if (isDemoMode) return demoActivity.current[taskId] ?? []
     const { data, error } = await supabase.from('activity_log').select('*').eq('task_id', taskId).order('created_at', { ascending: false })
     if (error) throw error
     return data ?? []
   }
 
-  // ── Team members ─────────────────────────────────────────────────────────────
   const createTeamMember = async (name: string, color: string) => {
     if (!user) return
-    if (isDemoMode) {
-      const m: TeamMember = { id: uuid(), name, color, user_id: user.id, created_at: now() }
-      const updated = [...teamMembers, m]
-      setTeamMembers(updated)
-      persistDemo(tasks, updated, labels)
-      return
-    }
     const { error } = await supabase.from('team_members').insert({ name, color, user_id: user.id })
     if (error) throw error
     await fetchAll()
   }
 
   const deleteTeamMember = async (id: string) => {
-    if (isDemoMode) {
-      const updated = teamMembers.filter(m => m.id !== id)
-      setTeamMembers(updated)
-      const updatedTasks = tasks.map(t => ({ ...t, assignees: t.assignees.filter(a => a.id !== id) }))
-      setTasks(updatedTasks)
-      persistDemo(updatedTasks, updated, labels)
-      return
-    }
     const { error } = await supabase.from('team_members').delete().eq('id', id)
     if (error) throw error
     await fetchAll()
   }
 
-  // ── Labels ───────────────────────────────────────────────────────────────────
   const createLabel = async (name: string, color: string) => {
     if (!user) return
-    if (isDemoMode) {
-      const l: Label = { id: uuid(), name, color, user_id: user.id, created_at: now() }
-      const updated = [...labels, l]
-      setLabels(updated)
-      persistDemo(tasks, teamMembers, updated)
-      return
-    }
     const { error } = await supabase.from('labels').insert({ name, color, user_id: user.id })
     if (error) throw error
     await fetchAll()
   }
 
   const deleteLabel = async (id: string) => {
-    if (isDemoMode) {
-      const updated = labels.filter(l => l.id !== id)
-      setLabels(updated)
-      const updatedTasks = tasks.map(t => ({ ...t, labels: t.labels.filter(l => l.id !== id) }))
-      setTasks(updatedTasks)
-      persistDemo(updatedTasks, teamMembers, updated)
-      return
-    }
     const { error } = await supabase.from('labels').delete().eq('id', id)
     if (error) throw error
     await fetchAll()
   }
 
-  // ── Filtered tasks ────────────────────────────────────────────────────────────
   const filteredTasks = tasks.filter(task => {
     if (filter.search && !task.title.toLowerCase().includes(filter.search.toLowerCase())) return false
     if (filter.priorities.length && !filter.priorities.includes(task.priority)) return false

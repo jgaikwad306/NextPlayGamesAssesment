@@ -3,9 +3,7 @@
 @tailwind utilities;
 
 @layer base {
-  * {
-    box-sizing: border-box;
-  }
+  *, *::before, *::after { box-sizing: border-box; }
 
   html, body, #root {
     height: 100%;
@@ -14,80 +12,102 @@
   }
 
   body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    background-color: #0D0D12;
-    color: #F2F2F7;
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: #07070F;
+    color: #EEEEF2;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    /* Subtle radial glow from center */
+    background-image: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(99,102,241,0.07) 0%, transparent 70%);
+    background-attachment: fixed;
   }
 
-  ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-  }
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 2px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.14); }
 
-  ::-webkit-scrollbar-track {
-    background: transparent;
-  }
+  ::selection { background: rgba(99,102,241,0.3); }
 
-  ::-webkit-scrollbar-thumb {
-    background: rgba(255,255,255,0.12);
-    border-radius: 3px;
-  }
+  input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.4); cursor: pointer; }
 
-  ::-webkit-scrollbar-thumb:hover {
-    background: rgba(255,255,255,0.2);
-  }
-
-  ::selection {
-    background: rgba(94, 106, 210, 0.35);
-  }
+  /* Native select arrow */
+  select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%234E4E65' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; padding-right: 28px !important; }
 }
 
 @layer components {
   .btn-primary {
-    @apply inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium
-           bg-accent text-white transition-all duration-150
-           hover:bg-accent-hover active:scale-95 focus:outline-none focus:ring-2 focus:ring-accent/50;
+    @apply inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold
+           bg-accent text-white tracking-tight transition-all duration-150
+           hover:bg-accent-hover active:scale-[0.97]
+           focus:outline-none focus:ring-2 focus:ring-accent/40
+           shadow-[0_1px_2px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.1)];
   }
 
   .btn-ghost {
-    @apply inline-flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium
+    @apply inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-sm font-medium
            text-text-secondary transition-all duration-150
-           hover:bg-white/5 hover:text-text-primary active:scale-95 focus:outline-none;
+           hover:bg-white/[0.06] hover:text-text-primary active:scale-[0.97]
+           focus:outline-none;
   }
 
   .btn-danger {
-    @apply inline-flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium
-           text-red-400 transition-all duration-150
-           hover:bg-red-500/10 active:scale-95 focus:outline-none;
+    @apply inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-sm font-medium
+           text-text-muted transition-all duration-150
+           hover:bg-red-500/10 hover:text-red-400 active:scale-[0.97]
+           focus:outline-none;
   }
 
   .input-base {
     @apply w-full px-3 py-2 rounded-lg text-sm text-text-primary placeholder-text-muted
-           bg-white/5 border border-border-default
-           focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent/60
+           bg-white/[0.04] border border-border-default
+           focus:outline-none focus:ring-2 focus:ring-accent/30 focus:border-accent/50
            transition-all duration-150;
   }
 
-  .card {
-    @apply bg-bg-card rounded-xl border border-border-subtle shadow-card
-           transition-all duration-150;
+  .glass-card {
+    background: rgba(17, 17, 32, 0.8);
+    border: 1px solid rgba(255,255,255,0.06);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.03);
+    border-radius: 10px;
+    transition: all 0.15s ease;
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
   }
 
-  .card-hover {
-    @apply hover:bg-bg-hover hover:border-border-default hover:shadow-card-hover hover:-translate-y-0.5;
+  .glass-card:hover {
+    background: rgba(23, 23, 42, 0.9);
+    border-color: rgba(255,255,255,0.1);
+    box-shadow: 0 8px 28px rgba(0,0,0,0.55), 0 2px 6px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.05);
+    transform: translateY(-1px);
   }
 
   .modal-overlay {
-    @apply fixed inset-0 bg-bg-overlay flex items-center justify-center z-50 p-4 animate-fade-in;
+    @apply fixed inset-0 flex items-center justify-center z-50 p-4 animate-fade-in;
+    background: rgba(0,0,0,0.72);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
   }
 
   .modal {
-    @apply bg-bg-surface rounded-2xl border border-border-default shadow-modal w-full animate-scale-in;
+    background: #0E0E1C;
+    border: 1px solid rgba(255,255,255,0.09);
+    box-shadow: 0 32px 80px rgba(0,0,0,0.8), 0 8px 24px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.04);
+    border-radius: 16px;
+    width: 100%;
+    animation: scaleIn 0.15s cubic-bezier(0.16,1,0.3,1);
   }
 
   .badge {
-    @apply inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium;
+    @apply inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium tracking-tight;
+  }
+
+  .section-label {
+    @apply text-[10px] font-bold uppercase tracking-[0.1em] text-text-muted;
+  }
+
+  .stat-pill {
+    @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold
+           bg-white/[0.04] border border-border-subtle text-text-secondary;
   }
 }
