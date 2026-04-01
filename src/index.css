@@ -1,0 +1,93 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  html, body, #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background-color: #0D0D12;
+    color: #F2F2F7;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: rgba(255,255,255,0.12);
+    border-radius: 3px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(255,255,255,0.2);
+  }
+
+  ::selection {
+    background: rgba(94, 106, 210, 0.35);
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium
+           bg-accent text-white transition-all duration-150
+           hover:bg-accent-hover active:scale-95 focus:outline-none focus:ring-2 focus:ring-accent/50;
+  }
+
+  .btn-ghost {
+    @apply inline-flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium
+           text-text-secondary transition-all duration-150
+           hover:bg-white/5 hover:text-text-primary active:scale-95 focus:outline-none;
+  }
+
+  .btn-danger {
+    @apply inline-flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium
+           text-red-400 transition-all duration-150
+           hover:bg-red-500/10 active:scale-95 focus:outline-none;
+  }
+
+  .input-base {
+    @apply w-full px-3 py-2 rounded-lg text-sm text-text-primary placeholder-text-muted
+           bg-white/5 border border-border-default
+           focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent/60
+           transition-all duration-150;
+  }
+
+  .card {
+    @apply bg-bg-card rounded-xl border border-border-subtle shadow-card
+           transition-all duration-150;
+  }
+
+  .card-hover {
+    @apply hover:bg-bg-hover hover:border-border-default hover:shadow-card-hover hover:-translate-y-0.5;
+  }
+
+  .modal-overlay {
+    @apply fixed inset-0 bg-bg-overlay flex items-center justify-center z-50 p-4 animate-fade-in;
+  }
+
+  .modal {
+    @apply bg-bg-surface rounded-2xl border border-border-default shadow-modal w-full animate-scale-in;
+  }
+
+  .badge {
+    @apply inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium;
+  }
+}
