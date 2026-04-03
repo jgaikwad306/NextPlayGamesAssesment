@@ -152,12 +152,22 @@ export function BoardProvider({ children }: { children: ReactNode }) {
       .insert({ title: data.title, description: data.description ?? null, priority: data.priority ?? 'normal', due_date: data.due_date ?? null, status: targetStatus, user_id: user.id, position: maxPos + 1 })
       .select().single()
     if (error) throw error
+
+    // Optimistically add the new task to local state immediately
+    const selectedAssignees = data.assigneeIds?.length
+      ? teamMembers.filter(m => data.assigneeIds!.includes(m.id))
+      : []
+    const selectedLabels = data.labelIds?.length
+      ? labels.filter(l => data.labelIds!.includes(l.id))
+      : []
+    const newTask: Task = { ...task, assignees: selectedAssignees, labels: selectedLabels }
+    setTasks(prev => [...prev, newTask])
+
     if (data.assigneeIds?.length)
       await supabase.from('task_assignees').insert(data.assigneeIds.map(mid => ({ task_id: task.id, member_id: mid })))
     if (data.labelIds?.length)
       await supabase.from('task_labels').insert(data.labelIds.map(lid => ({ task_id: task.id, label_id: lid })))
     await logActivity(task.id, 'created', { title: data.title, status: targetStatus })
-    // Real-time will trigger silentRefresh automatically
   }
 
   // ── updateTask ───────────────────────────────────────────────────────────────
@@ -264,25 +274,29 @@ export function BoardProvider({ children }: { children: ReactNode }) {
   // ── Team members ─────────────────────────────────────────────────────────────
   const createTeamMember = async (name: string, color: string) => {
     if (!user) return
-    const { error } = await supabase.from('team_members').insert({ name, color, user_id: user.id })
+    const { data, error } = await supabase.from('team_members').insert({ name, color, user_id: user.id }).select().single()
     if (error) throw error
+    setTeamMembers(prev => [...prev, data])
   }
 
   const deleteTeamMember = async (id: string) => {
+    setTeamMembers(prev => prev.filter(m => m.id !== id))
     const { error } = await supabase.from('team_members').delete().eq('id', id)
-    if (error) throw error
+    if (error) { await silentRefresh(); throw error }
   }
 
   // ── Labels ───────────────────────────────────────────────────────────────────
   const createLabel = async (name: string, color: string) => {
     if (!user) return
-    const { error } = await supabase.from('labels').insert({ name, color, user_id: user.id })
+    const { data, error } = await supabase.from('labels').insert({ name, color, user_id: user.id }).select().single()
     if (error) throw error
+    setLabels(prev => [...prev, data])
   }
 
   const deleteLabel = async (id: string) => {
+    setLabels(prev => prev.filter(l => l.id !== id))
     const { error } = await supabase.from('labels').delete().eq('id', id)
-    if (error) throw error
+    if (error) { await silentRefresh(); throw error }
   }
 
   // ── Columns ──────────────────────────────────────────────────────────────────

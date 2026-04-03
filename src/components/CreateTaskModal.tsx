@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { X, Plus, Check } from 'lucide-react'
 import { useBoard } from '../context/BoardContext'
 import type { Status, Priority } from '../types'
-import { COLUMNS, PRIORITY_CONFIG } from '../types'
+import { PRIORITY_CONFIG } from '../types'
 import { Avatar } from './Avatar'
 
 interface CreateTaskModalProps {
@@ -31,7 +31,7 @@ function ColorPicker({ colors, selected, onSelect }: { colors: string[]; selecte
 }
 
 export function CreateTaskModal({ defaultStatus, onClose }: CreateTaskModalProps) {
-  const { createTask, teamMembers, labels, createTeamMember, createLabel } = useBoard()
+  const { createTask, teamMembers, labels, columns, createTeamMember, createLabel } = useBoard()
 
   const [title,             setTitle]             = useState('')
   const [description,       setDescription]       = useState('')
@@ -131,7 +131,7 @@ export function CreateTaskModal({ defaultStatus, onClose }: CreateTaskModalProps
             <div className="flex-1">
               <label className="section-label block mb-1.5">Status</label>
               <select className="input-base text-[12px] py-1.5" value={status} onChange={e => setStatus(e.target.value as Status)}>
-                {COLUMNS.map(col => <option key={col.id} value={col.id}>{col.title}</option>)}
+                {columns.map(col => <option key={col.id} value={col.id}>{col.title}</option>)}
               </select>
             </div>
             <div className="flex-1">

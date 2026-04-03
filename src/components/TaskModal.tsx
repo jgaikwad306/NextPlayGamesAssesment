@@ -3,7 +3,7 @@ import { X, Trash2, Calendar, Flag, Tag, Users, MessageSquare, Clock, Send, Load
 import { format, formatDistanceToNow } from 'date-fns'
 import { useBoard } from '../context/BoardContext'
 import type { Task, Comment, ActivityLog, Status, Priority } from '../types'
-import { COLUMNS, PRIORITY_CONFIG } from '../types'
+import { PRIORITY_CONFIG } from '../types'
 import { Avatar } from './Avatar'
 
 interface TaskModalProps {
@@ -44,7 +44,7 @@ function ActivityItem({ log }: { log: ActivityLog }) {
 type Tab = 'comments' | 'activity'
 
 export function TaskModal({ task, onClose }: TaskModalProps) {
-  const { updateTask, deleteTask, setTaskAssignees, setTaskLabels, getComments, addComment, deleteComment, getActivity, teamMembers, labels } = useBoard()
+  const { updateTask, deleteTask, setTaskAssignees, setTaskLabels, getComments, addComment, deleteComment, getActivity, teamMembers, labels, columns } = useBoard()
 
   const [title,             setTitle]             = useState(task.title)
   const [description,       setDescription]       = useState(task.description ?? '')
@@ -135,7 +135,7 @@ export function TaskModal({ task, onClose }: TaskModalProps) {
     onClose()
   }
 
-  const currentCol = COLUMNS.find(c => c.id === status)!
+  const currentCol = columns.find(c => c.id === status) ?? columns[0]
 
   return (
     <div className="modal-overlay" onClick={e => e.target === e.currentTarget && onClose()}>
@@ -307,7 +307,7 @@ export function TaskModal({ task, onClose }: TaskModalProps) {
                 value={status}
                 onChange={e => handleStatusChange(e.target.value as Status)}
               >
-                {COLUMNS.map(col => <option key={col.id} value={col.id}>{col.title}</option>)}
+                {columns.map(col => <option key={col.id} value={col.id}>{col.title}</option>)}
               </select>
             </div>
 
