@@ -1,4 +1,4 @@
-export type Status = 'todo' | 'in_progress' | 'in_review' | 'done'
+export type Status = string
 export type Priority = 'low' | 'normal' | 'high'
 
 export interface TeamMember {

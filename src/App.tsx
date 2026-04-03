@@ -1,3 +1,4 @@
+import { ThemeProvider } from './context/ThemeContext'
 import { useAuth } from './context/AuthContext'
 import { BoardProvider } from './context/BoardContext'
 import { Board } from './components/Board'
@@ -39,5 +40,9 @@ function AppInner() {
 }
 
 export default function App() {
-  return <AppInner />
+  return (
+    <ThemeProvider>
+      <AppInner />
+    </ThemeProvider>
+  )
 }

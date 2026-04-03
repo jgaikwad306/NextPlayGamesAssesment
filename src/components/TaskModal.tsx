@@ -31,10 +31,10 @@ function ActivityItem({ log }: { log: ActivityLog }) {
   else if (log.action === 'assignees_updated') msg = 'Updated assignees'
 
   return (
-    <div className="flex items-start gap-3 py-2.5" style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
-      <div className="w-1 h-1 rounded-full bg-text-muted mt-2 flex-shrink-0" />
+    <div className="flex items-start gap-3 py-2.5" style={{ borderBottom: '1px solid var(--c-divider)' }}>
+      <div className="w-1.5 h-1.5 rounded-full mt-2 flex-shrink-0" style={{ background: 'var(--c-text-muted)' }} />
       <div>
-        <p className="text-[12px] text-text-secondary">{msg}</p>
+        <p className="text-[12px] text-text-secondary leading-snug">{msg}</p>
         <p className="text-[11px] text-text-muted mt-0.5">{formatDistanceToNow(new Date(log.created_at), { addSuffix: true })}</p>
       </div>
     </div>
@@ -54,13 +54,13 @@ export function TaskModal({ task, onClose }: TaskModalProps) {
   const [selectedAssignees, setSelectedAssignees] = useState<string[]>(task.assignees.map(a => a.id))
   const [selectedLabels,    setSelectedLabels]    = useState<string[]>(task.labels.map(l => l.id))
 
-  const [comments,     setComments]     = useState<Comment[]>([])
-  const [activity,     setActivity]     = useState<ActivityLog[]>([])
-  const [tab,          setTab]          = useState<Tab>('comments')
-  const [newComment,   setNewComment]   = useState('')
-  const [saving,       setSaving]       = useState(false)
+  const [comments,      setComments]      = useState<Comment[]>([])
+  const [activity,      setActivity]      = useState<ActivityLog[]>([])
+  const [tab,           setTab]           = useState<Tab>('comments')
+  const [newComment,    setNewComment]    = useState('')
+  const [saving,        setSaving]        = useState(false)
   const [commentSaving, setCommentSaving] = useState(false)
-  const [saved,        setSaved]        = useState(false)
+  const [saved,         setSaved]         = useState(false)
 
   const saveTimeout = useRef<ReturnType<typeof setTimeout>>(undefined)
 
@@ -74,20 +74,30 @@ export function TaskModal({ task, onClose }: TaskModalProps) {
     saveTimeout.current = setTimeout(async () => {
       setSaving(true)
       try {
-        await updateTask(task.id, { title: title.trim() || task.title, description: description.trim() || null, status, priority, due_date: dueDate || null })
-        setSaved(true); setTimeout(() => setSaved(false), 2000)
+        await updateTask(task.id, {
+          title: title.trim() || task.title,
+          description: description.trim() || null,
+          status, priority,
+          due_date: dueDate || null,
+        })
+        setSaved(true)
+        setTimeout(() => setSaved(false), 2000)
       } finally { setSaving(false) }
     }, 900)
   }
 
   const handleAssigneeToggle = async (id: string) => {
-    const next = selectedAssignees.includes(id) ? selectedAssignees.filter(x => x !== id) : [...selectedAssignees, id]
+    const next = selectedAssignees.includes(id)
+      ? selectedAssignees.filter(x => x !== id)
+      : [...selectedAssignees, id]
     setSelectedAssignees(next)
     await setTaskAssignees(task.id, next)
   }
 
   const handleLabelToggle = async (id: string) => {
-    const next = selectedLabels.includes(id) ? selectedLabels.filter(x => x !== id) : [...selectedLabels, id]
+    const next = selectedLabels.includes(id)
+      ? selectedLabels.filter(x => x !== id)
+      : [...selectedLabels, id]
     setSelectedLabels(next)
     await setTaskLabels(task.id, next)
   }
@@ -95,8 +105,7 @@ export function TaskModal({ task, onClose }: TaskModalProps) {
   const handleStatusChange = async (s: Status) => {
     setStatus(s)
     await updateTask(task.id, { status: s })
-    const updated = await getActivity(task.id)
-    setActivity(updated)
+    setActivity(await getActivity(task.id))
   }
 
   const handlePriorityChange = async (p: Priority) => {
@@ -131,34 +140,47 @@ export function TaskModal({ task, onClose }: TaskModalProps) {
   return (
     <div className="modal-overlay" onClick={e => e.target === e.currentTarget && onClose()}>
       <div className="modal max-w-2xl w-full max-h-[88vh] flex flex-col">
-        {/* Header bar */}
-        <div className="flex items-center justify-between px-5 py-3.5 flex-shrink-0" style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+        {/* Header */}
+        <div
+          className="flex items-center justify-between px-5 py-3.5 flex-shrink-0"
+          style={{ borderBottom: '1px solid var(--c-divider)' }}
+        >
           <div className="flex items-center gap-2.5">
             <span
-              className="badge text-[11px] font-semibold"
-              style={{ backgroundColor: currentCol.color + '1A', color: currentCol.color, border: `1px solid ${currentCol.color}33` }}
+              className="badge text-[11px] font-bold"
+              style={{
+                background: currentCol.color + '18',
+                color:      currentCol.color,
+                border:    `1px solid ${currentCol.color}30`,
+              }}
             >
+              <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: currentCol.color }} />
               {currentCol.title}
             </span>
-            {saving && <span className="text-[11px] text-text-muted">Saving…</span>}
-            {saved  && (
-              <span className="text-[11px] text-emerald-400 flex items-center gap-1">
+            {saving && <span className="text-[11px] font-medium text-text-muted">Saving…</span>}
+            {saved && (
+              <span className="text-[11px] font-semibold text-emerald-500 flex items-center gap-1">
                 <Check className="w-3 h-3" /> Saved
               </span>
             )}
           </div>
           <div className="flex items-center gap-1">
-            <button onClick={handleDelete} className="btn-danger p-1.5 rounded-lg"><Trash2 className="w-3.5 h-3.5" /></button>
-            <button onClick={onClose}      className="btn-ghost  p-1.5 rounded-lg"><X      className="w-3.5 h-3.5" /></button>
+            <button onClick={handleDelete} className="btn-danger p-1.5 rounded-lg" title="Delete task">
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
+            <button onClick={onClose} className="btn-ghost p-1.5 rounded-lg" title="Close">
+              <X className="w-3.5 h-3.5" />
+            </button>
           </div>
         </div>
 
         <div className="flex flex-1 overflow-hidden">
-          {/* Main */}
+          {/* Main content */}
           <div className="flex-1 overflow-y-auto p-5 space-y-4">
             <input
-              className="w-full bg-transparent text-[16px] font-bold text-text-primary placeholder-text-muted
-                         focus:outline-none pb-2"
+              className="w-full bg-transparent text-[17px] font-bold text-text-primary placeholder-text-muted
+                         focus:outline-none pb-2 leading-snug"
+              style={{ borderBottom: '1px solid var(--c-divider)' }}
               value={title}
               onChange={e => { setTitle(e.target.value); triggerSave() }}
               placeholder="Task title"
@@ -166,7 +188,7 @@ export function TaskModal({ task, onClose }: TaskModalProps) {
 
             <textarea
               className="w-full bg-transparent text-[13px] text-text-secondary placeholder-text-muted
-                         focus:outline-none resize-none leading-relaxed min-h-[60px]"
+                         focus:outline-none resize-none leading-relaxed min-h-[56px]"
               value={description}
               onChange={e => { setDescription(e.target.value); triggerSave() }}
               placeholder="Add a description…"
@@ -174,22 +196,34 @@ export function TaskModal({ task, onClose }: TaskModalProps) {
             />
 
             {/* Tabs */}
-            <div style={{ borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '16px' }}>
-              <div className="flex gap-1 mb-4">
+            <div style={{ borderTop: '1px solid var(--c-divider)', paddingTop: '16px' }}>
+              <div
+                className="flex gap-0.5 mb-4 p-0.5 rounded-lg w-fit"
+                style={{ background: 'var(--c-item-bg)' }}
+              >
                 {(['comments', 'activity'] as Tab[]).map(t => (
                   <button
                     key={t}
                     onClick={() => setTab(t)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-semibold capitalize transition-all"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[12px] font-semibold capitalize transition-all"
                     style={{
-                      background: tab === t ? 'rgba(255,255,255,0.07)' : 'transparent',
-                      color: tab === t ? '#EEEEF2' : '#4E4E65',
+                      background: tab === t ? 'var(--c-modal-bg)' : 'transparent',
+                      color:      tab === t ? 'var(--c-text-primary)' : 'var(--c-text-muted)',
+                      boxShadow:  tab === t ? '0 1px 3px rgba(0,0,0,0.15)' : 'none',
                     }}
                   >
-                    {t === 'comments' ? <MessageSquare className="w-3 h-3" /> : <Clock className="w-3 h-3" />}
+                    {t === 'comments'
+                      ? <MessageSquare className="w-3 h-3" />
+                      : <Clock className="w-3 h-3" />
+                    }
                     {t}
                     {t === 'comments' && comments.length > 0 && (
-                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-white/8 text-text-muted">{comments.length}</span>
+                      <span
+                        className="text-[10px] font-bold px-1.5 py-0.5 rounded-full tabular-nums"
+                        style={{ background: 'var(--c-form-border)', color: 'var(--c-text-muted)' }}
+                      >
+                        {comments.length}
+                      </span>
                     )}
                   </button>
                 ))}
@@ -198,29 +232,42 @@ export function TaskModal({ task, onClose }: TaskModalProps) {
               {tab === 'comments' && (
                 <div className="space-y-3">
                   {comments.length === 0 && (
-                    <p className="text-[12px] text-text-muted text-center py-4">No comments yet</p>
+                    <p className="text-[12px] text-text-muted text-center py-6">No comments yet — start the conversation</p>
                   )}
                   {comments.map(c => (
                     <div key={c.id} className="group flex gap-3">
-                      <div className="w-7 h-7 rounded-full bg-accent/15 flex items-center justify-center flex-shrink-0 text-[11px] text-accent font-bold">G</div>
-                      <div className="flex-1">
-                        <div className="flex items-center justify-between mb-1">
-                          <span className="text-[11px] font-semibold text-text-muted">Guest</span>
+                      <div
+                        className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 text-[11px] font-bold"
+                        style={{ background: 'rgba(37,99,235,0.15)', color: '#2563EB' }}
+                      >
+                        G
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between mb-1.5 gap-2">
+                          <span className="text-[11px] font-bold text-text-muted">Guest</span>
                           <div className="flex items-center gap-2">
-                            <span className="text-[11px] text-text-muted">{formatDistanceToNow(new Date(c.created_at), { addSuffix: true })}</span>
-                            <button onClick={() => handleDeleteComment(c.id)} className="opacity-0 group-hover:opacity-100 text-text-muted hover:text-red-400 transition-all">
+                            <span className="text-[11px] text-text-muted">
+                              {formatDistanceToNow(new Date(c.created_at), { addSuffix: true })}
+                            </span>
+                            <button
+                              onClick={() => handleDeleteComment(c.id)}
+                              className="opacity-0 group-hover:opacity-100 text-text-muted hover:text-red-400 transition-all"
+                            >
                               <X className="w-3 h-3" />
                             </button>
                           </div>
                         </div>
-                        <p className="text-[13px] text-text-primary px-3 py-2 rounded-lg leading-relaxed" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.06)' }}>
+                        <p
+                          className="text-[13px] text-text-primary px-3 py-2.5 rounded-xl leading-relaxed"
+                          style={{ background: 'var(--c-item-bg)', border: '1px solid var(--c-card-border)' }}
+                        >
                           {c.content}
                         </p>
                       </div>
                     </div>
                   ))}
 
-                  <form onSubmit={handleAddComment} className="flex gap-2 mt-2">
+                  <form onSubmit={handleAddComment} className="flex gap-2 mt-3">
                     <input
                       className="input-base flex-1 text-[13px]"
                       placeholder="Write a comment…"
@@ -236,7 +283,9 @@ export function TaskModal({ task, onClose }: TaskModalProps) {
 
               {tab === 'activity' && (
                 <div>
-                  {activity.length === 0 && <p className="text-[12px] text-text-muted text-center py-4">No activity yet</p>}
+                  {activity.length === 0 && (
+                    <p className="text-[12px] text-text-muted text-center py-6">No activity recorded yet</p>
+                  )}
                   {activity.map(log => <ActivityItem key={log.id} log={log} />)}
                 </div>
               )}
@@ -246,31 +295,40 @@ export function TaskModal({ task, onClose }: TaskModalProps) {
           {/* Sidebar */}
           <div
             className="w-52 flex-shrink-0 p-4 space-y-5 overflow-y-auto"
-            style={{ borderLeft: '1px solid rgba(255,255,255,0.05)', background: 'rgba(7,7,15,0.5)' }}
+            style={{ borderLeft: '1px solid var(--c-divider)', background: 'var(--c-sidebar-bg)' }}
           >
             {/* Status */}
             <div>
-              <label className="section-label flex items-center gap-1.5 mb-2"><Flag className="w-3 h-3" />Status</label>
-              <select className="input-base text-[12px] py-1.5" value={status} onChange={e => handleStatusChange(e.target.value as Status)}>
+              <label className="section-label flex items-center gap-1.5 mb-2.5">
+                <Flag className="w-3 h-3" />Status
+              </label>
+              <select
+                className="input-base text-[12px] py-1.5"
+                value={status}
+                onChange={e => handleStatusChange(e.target.value as Status)}
+              >
                 {COLUMNS.map(col => <option key={col.id} value={col.id}>{col.title}</option>)}
               </select>
             </div>
 
             {/* Priority */}
             <div>
-              <label className="section-label flex items-center gap-1.5 mb-2"><Flag className="w-3 h-3" />Priority</label>
+              <label className="section-label flex items-center gap-1.5 mb-2.5">
+                <Flag className="w-3 h-3" />Priority
+              </label>
               <div className="flex flex-col gap-1">
                 {(Object.entries(PRIORITY_CONFIG) as [Priority, typeof PRIORITY_CONFIG[Priority]][]).map(([k, v]) => (
                   <button
-                    key={k} onClick={() => handlePriorityChange(k)}
-                    className="flex items-center gap-2 px-2 py-1.5 rounded-lg text-[12px] font-medium transition-all"
+                    key={k}
+                    onClick={() => handlePriorityChange(k)}
+                    className="flex items-center gap-2 px-2.5 py-2 rounded-lg text-[12px] font-semibold transition-all"
                     style={{
                       background: priority === k ? v.color + '18' : 'transparent',
-                      color: priority === k ? v.color : '#4E4E65',
-                      border: `1px solid ${priority === k ? v.color + '35' : 'transparent'}`,
+                      color:      priority === k ? v.color : 'var(--c-text-muted)',
+                      border:    `1px solid ${priority === k ? v.color + '35' : 'transparent'}`,
                     }}
                   >
-                    <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: v.color }} />
+                    <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ backgroundColor: v.color }} />
                     {v.label}
                     {priority === k && <Check className="w-3 h-3 ml-auto" />}
                   </button>
@@ -280,9 +338,12 @@ export function TaskModal({ task, onClose }: TaskModalProps) {
 
             {/* Due Date */}
             <div>
-              <label className="section-label flex items-center gap-1.5 mb-2"><Calendar className="w-3 h-3" />Due Date</label>
+              <label className="section-label flex items-center gap-1.5 mb-2.5">
+                <Calendar className="w-3 h-3" />Due Date
+              </label>
               <input
-                type="date" className="input-base text-[12px] py-1.5"
+                type="date"
+                className="input-base text-[12px] py-1.5"
                 value={dueDate}
                 onChange={e => { setDueDate(e.target.value); triggerSave() }}
               />
@@ -290,65 +351,71 @@ export function TaskModal({ task, onClose }: TaskModalProps) {
 
             {/* Assignees */}
             <div>
-              <label className="section-label flex items-center gap-1.5 mb-2"><Users className="w-3 h-3" />Assignees</label>
-              {teamMembers.length === 0
-                ? <p className="text-[11px] text-text-muted">No team members</p>
-                : (
-                  <div className="space-y-0.5">
-                    {teamMembers.map(m => {
-                      const sel = selectedAssignees.includes(m.id)
-                      return (
-                        <button
-                          key={m.id} onClick={() => handleAssigneeToggle(m.id)}
-                          className="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-[12px] transition-all"
-                          style={{
-                            background: sel ? m.color + '14' : 'transparent',
-                            color: sel ? m.color : '#8A8AA8',
-                          }}
-                        >
-                          <Avatar name={m.name} color={m.color} size="sm" />
-                          <span className="flex-1 text-left truncate font-medium">{m.name}</span>
-                          {sel && <Check className="w-3 h-3 flex-shrink-0" />}
-                        </button>
-                      )
-                    })}
-                  </div>
-                )
-              }
+              <label className="section-label flex items-center gap-1.5 mb-2.5">
+                <Users className="w-3 h-3" />Assignees
+              </label>
+              {teamMembers.length === 0 ? (
+                <p className="text-[11px] text-text-muted">No team members yet</p>
+              ) : (
+                <div className="space-y-0.5">
+                  {teamMembers.map(m => {
+                    const sel = selectedAssignees.includes(m.id)
+                    return (
+                      <button
+                        key={m.id}
+                        onClick={() => handleAssigneeToggle(m.id)}
+                        className="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-[12px] font-medium transition-all"
+                        style={{
+                          background: sel ? m.color + '14' : 'transparent',
+                          color:      sel ? m.color : 'var(--c-text-muted)',
+                        }}
+                      >
+                        <Avatar name={m.name} color={m.color} size="sm" />
+                        <span className="flex-1 text-left truncate">{m.name}</span>
+                        {sel && <Check className="w-3 h-3 flex-shrink-0" />}
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
             </div>
 
             {/* Labels */}
             <div>
-              <label className="section-label flex items-center gap-1.5 mb-2"><Tag className="w-3 h-3" />Labels</label>
-              {labels.length === 0
-                ? <p className="text-[11px] text-text-muted">No labels</p>
-                : (
-                  <div className="flex flex-wrap gap-1.5">
-                    {labels.map(l => {
-                      const sel = selectedLabels.includes(l.id)
-                      return (
-                        <button
-                          key={l.id} onClick={() => handleLabelToggle(l.id)}
-                          className="badge border transition-all"
-                          style={{
-                            backgroundColor: l.color + (sel ? '28' : '10'),
-                            color: l.color,
-                            borderColor: l.color + (sel ? '50' : '20'),
-                            opacity: sel ? 1 : 0.55,
-                          }}
-                        >
-                          {l.name}
-                        </button>
-                      )
-                    })}
-                  </div>
-                )
-              }
+              <label className="section-label flex items-center gap-1.5 mb-2.5">
+                <Tag className="w-3 h-3" />Labels
+              </label>
+              {labels.length === 0 ? (
+                <p className="text-[11px] text-text-muted">No labels yet</p>
+              ) : (
+                <div className="flex flex-wrap gap-1.5">
+                  {labels.map(l => {
+                    const sel = selectedLabels.includes(l.id)
+                    return (
+                      <button
+                        key={l.id}
+                        onClick={() => handleLabelToggle(l.id)}
+                        className="badge border transition-all"
+                        style={{
+                          background:  l.color + (sel ? '28' : '10'),
+                          color:       l.color,
+                          borderColor: l.color + (sel ? '50' : '20'),
+                          opacity:     sel ? 1 : 0.6,
+                        }}
+                      >
+                        {l.name}
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
             </div>
 
             {/* Created */}
-            <div style={{ borderTop: '1px solid rgba(255,255,255,0.05)', paddingTop: '12px' }}>
-              <p className="text-[11px] text-text-muted">Created {format(new Date(task.created_at), 'MMM d, yyyy')}</p>
+            <div style={{ borderTop: '1px solid var(--c-divider)', paddingTop: '12px' }}>
+              <p className="text-[11px] text-text-muted">
+                Created {format(new Date(task.created_at), 'MMM d, yyyy')}
+              </p>
             </div>
           </div>
         </div>

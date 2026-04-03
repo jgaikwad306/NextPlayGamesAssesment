@@ -10,34 +10,27 @@ interface TaskCardProps {
   onClick: () => void
 }
 
-const PRIORITY_BAR: Record<string, string> = {
+const PRIORITY_COLOR: Record<string, string> = {
   high:   '#F43F5E',
   normal: '#F59E0B',
-  low:    '#2D2D45',
+  low:    'transparent',
 }
 
 function DueDateBadge({ date }: { date: string }) {
-  const d = new Date(date + 'T00:00:00')
+  const d     = new Date(date + 'T00:00:00')
   const past  = isPast(d) && !isToday(d)
   const today = isToday(d)
   const soon  = !past && !today && (isTomorrow(d) || differenceInDays(d, new Date()) <= 3)
 
   let label = format(d, 'MMM d')
-  if (today)           label = 'Today'
+  if (today)              label = 'Today'
   else if (isTomorrow(d)) label = 'Tomorrow'
 
-  const style = past
-    ? { color: '#F43F5E', background: 'rgba(244,63,94,0.1)', border: '1px solid rgba(244,63,94,0.2)' }
-    : today
-    ? { color: '#F59E0B', background: 'rgba(245,158,11,0.1)', border: '1px solid rgba(245,158,11,0.2)' }
-    : soon
-    ? { color: '#FBB040', background: 'rgba(251,176,64,0.08)', border: '1px solid rgba(251,176,64,0.15)' }
-    : { color: '#4E4E65', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.06)' }
+  const color = past ? '#F43F5E' : today ? '#F59E0B' : soon ? '#FBB040' : '#4E4E65'
 
   return (
-    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[11px] font-medium" style={style}>
-      {past && <AlertCircle className="w-2.5 h-2.5" />}
-      <Calendar className="w-2.5 h-2.5" />
+    <span className="inline-flex items-center gap-1 text-[11px] font-medium" style={{ color }}>
+      {past ? <AlertCircle className="w-2.5 h-2.5" /> : <Calendar className="w-2.5 h-2.5" />}
       {label}
     </span>
   )
@@ -49,8 +42,11 @@ export function TaskCard({ task, onClick }: TaskCardProps) {
   const style = {
     transform: CSS.Transform.toString(transform),
     transition,
-    opacity: active?.id === task.id ? 0.35 : 1,
+    opacity: active?.id === task.id ? 0.25 : 1,
   }
+
+  const pColor = PRIORITY_COLOR[task.priority]
+  const hasFooter = !!(task.due_date || task.assignees.length)
 
   return (
     <div
@@ -61,34 +57,58 @@ export function TaskCard({ task, onClick }: TaskCardProps) {
       onClick={onClick}
       className="glass-card cursor-pointer group select-none overflow-hidden"
     >
-      {/* Priority accent strip — left edge */}
+      {/* Shimmer sweep on hover */}
       <div
-        className="absolute left-0 top-3 bottom-3 w-[3px] rounded-full transition-all duration-200 group-hover:opacity-100"
-        style={{ backgroundColor: PRIORITY_BAR[task.priority], opacity: task.priority === 'low' ? 0 : 0.7 }}
-      />
+        className="absolute inset-0 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+        style={{ zIndex: 0 }}
+      >
+        <div
+          className="absolute inset-y-0 w-1/3"
+          style={{
+            background: 'linear-gradient(90deg, transparent, rgba(37,99,235,0.07), transparent)',
+            animation: 'shimmer 1.6s ease-in-out infinite',
+          }}
+        />
+      </div>
 
-      <div className="px-3.5 py-3 relative">
+      {/* Priority strip — left edge */}
+      {pColor !== 'transparent' && (
+        <div
+          className="absolute left-0 top-2.5 bottom-2.5 w-[3px] rounded-r-full"
+          style={{
+            background: `linear-gradient(to bottom, ${pColor}, ${pColor}70)`,
+            boxShadow: `2px 0 8px ${pColor}60`,
+          }}
+        />
+      )}
+
+      <div className="px-4 py-3.5 relative z-10">
         {/* Title */}
-        <p className="text-[13px] font-semibold text-text-primary leading-snug line-clamp-2 mb-0.5 group-hover:text-white transition-colors pr-1">
+        <p className="text-[13px] font-semibold text-text-primary leading-snug line-clamp-2 transition-colors duration-100">
           {task.title}
         </p>
 
         {/* Description */}
         {task.description && (
-          <p className="text-[12px] text-text-muted line-clamp-1 mb-2 leading-relaxed">
+          <p className="text-[12px] text-text-muted line-clamp-1 mt-1.5 leading-relaxed">
             {task.description}
           </p>
         )}
 
         {/* Labels */}
         {task.labels.length > 0 && (
-          <div className="flex flex-wrap gap-1 mt-2 mb-2.5">
+          <div className="flex flex-wrap gap-1 mt-2.5">
             {task.labels.map(label => (
               <span
                 key={label.id}
-                className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-semibold tracking-tight"
-                style={{ backgroundColor: label.color + '1A', color: label.color }}
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold tracking-tight"
+                style={{
+                  background: label.color + '18',
+                  color:      label.color,
+                  border:    `1px solid ${label.color}30`,
+                }}
               >
+                <span className="w-1 h-1 rounded-full flex-shrink-0" style={{ backgroundColor: label.color }} />
                 {label.name}
               </span>
             ))}
@@ -96,16 +116,23 @@ export function TaskCard({ task, onClick }: TaskCardProps) {
         )}
 
         {/* Footer */}
-        {(task.due_date || task.assignees.length > 0) && (
-          <div className="flex items-center justify-between mt-2.5 pt-2.5" style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+        {hasFooter && (
+          <div
+            className="flex items-center justify-between mt-3 pt-2.5"
+            style={{ borderTop: '1px solid rgba(37,99,235,0.12)' }}
+          >
             <div>{task.due_date && <DueDateBadge date={task.due_date} />}</div>
+
             {task.assignees.length > 0 && (
               <div className="flex -space-x-1.5">
                 {task.assignees.slice(0, 3).map(m => (
                   <Avatar key={m.id} name={m.name} color={m.color} size="sm" />
                 ))}
                 {task.assignees.length > 3 && (
-                  <div className="w-5 h-5 rounded-full bg-bg-hover ring-2 ring-bg-base flex items-center justify-center text-[8px] text-text-muted font-bold">
+                  <div
+                    className="w-5 h-5 rounded-full flex items-center justify-center text-[8px] font-bold ring-2 ring-bg-base flex-shrink-0"
+                    style={{ background: 'rgba(255,255,255,0.08)', color: '#8A8AA8' }}
+                  >
                     +{task.assignees.length - 3}
                   </div>
                 )}
@@ -119,21 +146,26 @@ export function TaskCard({ task, onClick }: TaskCardProps) {
 }
 
 export function TaskCardOverlay({ task }: { task: Task }) {
+  const pColor = PRIORITY_COLOR[task.priority]
   return (
     <div
-      className="overflow-hidden px-3.5 py-3 rotate-[1.5deg] scale-[1.04] cursor-grabbing"
+      className="overflow-hidden rounded-[12px] rotate-[1.5deg] scale-[1.03] cursor-grabbing relative"
       style={{
-        background: 'rgba(23,23,42,0.95)',
-        border: '1px solid rgba(99,102,241,0.3)',
-        borderRadius: '10px',
-        boxShadow: '0 20px 60px rgba(0,0,0,0.7), 0 0 24px rgba(99,102,241,0.15)',
+        background:   'var(--c-bg-card)',
+        border:       '1px solid rgba(37,99,235,0.45)',
+        borderRadius: '12px',
+        boxShadow:    '0 28px 72px rgba(0,0,0,0.3), 0 0 36px rgba(37,99,235,0.2)',
       }}
     >
-      <div
-        className="absolute left-0 top-3 bottom-3 w-[3px] rounded-full"
-        style={{ backgroundColor: PRIORITY_BAR[task.priority] }}
-      />
-      <p className="text-[13px] font-semibold text-text-primary line-clamp-2">{task.title}</p>
+      {pColor !== 'transparent' && (
+        <div
+          className="absolute left-0 top-2.5 bottom-2.5 w-[3px] rounded-r-full"
+          style={{ backgroundColor: pColor }}
+        />
+      )}
+      <div className="px-4 py-3.5">
+        <p className="text-[13px] font-semibold text-text-primary line-clamp-2">{task.title}</p>
+      </div>
     </div>
   )
 }
